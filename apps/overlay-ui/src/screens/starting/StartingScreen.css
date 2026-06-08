@@ -4,7 +4,6 @@
   height: 100vh;
   overflow: hidden;
   background: #02060d;
-  isolation: isolate;
 }
 
 .starting-screen__stage {
@@ -16,7 +15,6 @@
   max-height: 100vh;
   overflow: hidden;
   transform: translate(-50%, -50%);
-  transform-origin: center;
 }
 
 .starting-screen__fallback-bg,
@@ -30,14 +28,10 @@
 }
 
 .starting-screen__fallback-bg {
-  z-index: 0;
-  background:
-    radial-gradient(circle at 50% 40%, rgba(255, 208, 92, 0.16), transparent 36%),
-    linear-gradient(135deg, #02060d 0%, #07111f 48%, #02060d 100%);
+  background: #02060d;
 }
 
 .starting-screen__background {
-  z-index: 1;
   object-fit: cover;
 }
 
@@ -54,31 +48,17 @@
   height: var(--timer-height);
   overflow: hidden;
   pointer-events: none;
-  filter:
-    drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65))
-    drop-shadow(0 0 22px var(--timer-glow-color));
 }
 
 .starting-countdown__group {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
 }
 
 .starting-countdown__digits {
   display: flex;
-  align-items: center;
-  justify-content: center;
   gap: var(--timer-digit-gap);
-}
-
-.starting-countdown__digit,
-.starting-countdown__colon-image {
-  display: block;
-  object-fit: contain;
-  user-select: none;
 }
 
 .starting-countdown__digit {
@@ -86,109 +66,27 @@
   height: var(--timer-digit-height);
 }
 
-.starting-countdown__colon-image {
+.starting-countdown__colon {
   width: var(--timer-colon-width);
   height: var(--timer-colon-height);
+}
+
+.starting-countdown--with-labels .starting-countdown__colon {
   margin-bottom: calc(var(--timer-label-size) + var(--timer-label-gap));
 }
 
-.starting-countdown__value {
-  position: relative;
-  color: var(--timer-value-color);
-  font-family:
-    Impact,
-    Haettenschweiler,
-    'Arial Narrow Bold',
-    'Bebas Neue',
-    'Teko',
-    sans-serif;
-  font-size: var(--timer-value-size);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 2px;
-  line-height: 0.9;
-  text-shadow: var(--timer-text-shadow);
-  transform: skewX(-2deg);
-}
-
-.starting-countdown__value::before {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  color: transparent;
-  -webkit-text-stroke: 5px rgba(0, 0, 0, 0.45);
-  filter: blur(1px);
-  content: attr(data-value);
-}
-
-.starting-countdown__value::after {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 8%;
-  height: 20%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.34),
-    rgba(255, 255, 255, 0)
-  );
-  opacity: 0.5;
-  mix-blend-mode: screen;
-  pointer-events: none;
-  content: '';
-}
-
-.starting-countdown--text .starting-countdown__value {
-  color: transparent;
-  background:
-    linear-gradient(
-      180deg,
-      #fff3b0 0%,
-      #ffd463 18%,
-      #c88718 48%,
-      #6f3f06 52%,
-      #e8b94d 72%,
-      #fff0a2 100%
-    );
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-stroke: 1.5px rgba(45, 24, 4, 0.92);
+.starting-countdown__digit,
+.starting-countdown__colon {
+  display: block;
+  object-fit: contain;
+  user-select: none;
 }
 
 .starting-countdown__label {
   margin-top: var(--timer-label-gap);
   color: var(--timer-label-color);
-  font-family: 'Arial Narrow', 'Roboto Condensed', Arial, sans-serif;
   font-size: var(--timer-label-size);
-  font-weight: 900;
-  letter-spacing: 2px;
+  font-weight: 800;
   line-height: 1;
-  text-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.9),
-    0 0 10px rgba(120, 231, 255, 0.18);
   text-transform: uppercase;
-}
-
-.starting-countdown__colon {
-  align-self: center;
-  margin-bottom: calc(var(--timer-label-size) + var(--timer-label-gap));
-  color: var(--timer-colon-color);
-  font-family:
-    Impact,
-    Haettenschweiler,
-    'Arial Narrow Bold',
-    sans-serif;
-  font-size: var(--timer-colon-size);
-  font-weight: 900;
-  line-height: 1;
-  text-shadow:
-    0 0 8px rgba(125, 240, 255, 0.9),
-    0 0 20px rgba(29, 140, 255, 0.55),
-    0 3px 8px rgba(0, 0, 0, 0.8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .starting-countdown {
-    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.65));
-  }
 }

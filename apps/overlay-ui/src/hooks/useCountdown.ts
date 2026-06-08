@@ -1,114 +1,95 @@
 import { useEffect, useMemo, useState } from 'react';
 
-const STORAGE_KEY = 'miss-evil-starting-countdown-v2';
-
-type CountdownSnapshot = {
-  durationSeconds: number;
-  targetTime: number;
-  remainingSeconds: number;
-  updatedAt: number;
-};
+const STORAGE_KEY_PREFIX = 'miss-evil-starting-countdown-v2';
 
 function normalizeDuration(durationSeconds: number) {
   return Math.max(1, Number.parseInt(String(durationSeconds), 10) || 600);
 }
 
-function getRemainingSeconds(targetTime: number) {
-  return Math.max(0, Math.ceil((targetTime - Date.now()) / 1000));
-}
-
-function createSnapshot(durationSeconds: number): CountdownSnapshot {
-  const normalizedDuration = normalizeDuration(durationSeconds);
-  const targetTime = Date.now() + normalizedDuration * 1000;
-
-  return {
-    durationSeconds: normalizedDuration,
-    targetTime,
-    remainingSeconds: getRemainingSeconds(targetTime),
-    updatedAt: Date.now(),
-  };
-}
-
-function readStoredSnapshot(durationSeconds: number): CountdownSnapshot {
+function readRemainingSeconds(durationSeconds: number, storageKey: string) {
   const normalizedDuration = normalizeDuration(durationSeconds);
 
   try {
-    const rawValue = window.localStorage.getItem(STORAGE_KEY);
+    const rawValue = window.localStorage.getItem(storageKey);
 
     if (!rawValue) {
-      return createSnapshot(normalizedDuration);
+      return normalizedDuration;
     }
 
-    const parsedValue = JSON.parse(rawValue) as Partial<CountdownSnapshot>;
-    const targetTime = Number(parsedValue.targetTime);
+    const parsedValue = JSON.parse(rawValue) as {
+      durationSeconds?: number;
+      remainingSeconds?: number;
+    };
+    const storedSeconds = Number(parsedValue.remainingSeconds);
 
     if (
       parsedValue.durationSeconds === normalizedDuration &&
-      Number.isFinite(targetTime)
+      Number.isFinite(storedSeconds)
     ) {
-      return {
-        durationSeconds: normalizedDuration,
-        targetTime,
-        remainingSeconds: getRemainingSeconds(targetTime),
-        updatedAt: Date.now(),
-      };
+      if (storedSeconds <= 0) {
+        return normalizedDuration;
+      }
+
+      return Math.max(0, Math.min(normalizedDuration, storedSeconds));
     }
   } catch {
-    // Use a fresh timer if OBS/localStorage returns invalid data.
+    // Ignore invalid localStorage data and start from the configured duration.
   }
 
-  return createSnapshot(normalizedDuration);
+  return normalizedDuration;
 }
 
-function writeSnapshot(snapshot: CountdownSnapshot) {
+function writeRemainingSeconds(
+  durationSeconds: number,
+  remainingSeconds: number,
+  storageKey: string,
+) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        durationSeconds: normalizeDuration(durationSeconds),
+        remainingSeconds,
+      }),
+    );
   } catch {
     // OBS Browser Source can be configured with restricted storage.
   }
 }
 
-export function useCountdown(durationSeconds = 600) {
-  const [snapshot, setSnapshot] = useState<CountdownSnapshot>(() =>
-    readStoredSnapshot(durationSeconds),
+export function useCountdown(durationSeconds = 600, storageScope = 'default') {
+  const normalizedDuration = normalizeDuration(durationSeconds);
+  const storageKey = `${STORAGE_KEY_PREFIX}-${storageScope}`;
+  const [remainingSeconds, setRemainingSeconds] = useState(() =>
+    readRemainingSeconds(normalizedDuration, storageKey),
   );
 
   useEffect(() => {
-    writeSnapshot(snapshot);
-  }, [snapshot]);
+    writeRemainingSeconds(normalizedDuration, remainingSeconds, storageKey);
+  }, [normalizedDuration, remainingSeconds, storageKey]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => {
-      setSnapshot((currentSnapshot) => {
-        if (currentSnapshot.remainingSeconds === 0) {
-          return currentSnapshot;
-        }
-
-        const nextSnapshot = {
-          ...currentSnapshot,
-          remainingSeconds: getRemainingSeconds(currentSnapshot.targetTime),
-          updatedAt: Date.now(),
-        };
-
-        return nextSnapshot;
-      });
+      setRemainingSeconds((currentSeconds) =>
+        currentSeconds > 0 ? currentSeconds - 1 : 0,
+      );
     }, 1000);
 
     return () => window.clearInterval(intervalId);
   }, []);
 
   return useMemo(() => {
-    const remainingSeconds = snapshot.remainingSeconds;
-    const hours = Math.floor(remainingSeconds / 3600);
-    const minutes = Math.floor((remainingSeconds % 3600) / 60);
-    const seconds = remainingSeconds % 60;
+    const secondsLeft = Math.max(0, remainingSeconds);
+    const hours = Math.floor(secondsLeft / 3600);
+    const minutes = Math.floor((secondsLeft % 3600) / 60);
+    const seconds = secondsLeft % 60;
 
     return {
-      remainingSeconds,
+      remainingSeconds: secondsLeft,
       hours: String(hours).padStart(2, '0'),
       minutes: String(minutes).padStart(2, '0'),
       seconds: String(seconds).padStart(2, '0'),
-      isComplete: remainingSeconds === 0,
+      isComplete: secondsLeft === 0,
     };
-  }, [snapshot.remainingSeconds]);
+  }, [remainingSeconds]);
 }

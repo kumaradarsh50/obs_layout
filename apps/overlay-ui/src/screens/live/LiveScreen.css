@@ -1,0 +1,64 @@
+.live-screen {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  isolation: isolate;
+}
+
+.live-screen__background {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+.live-dynamic-text {
+  position: absolute;
+  z-index: 5;
+  left: calc((100vw / 1920) * var(--field-left));
+  top: calc((100vh / 1080) * var(--field-top));
+  width: calc((100vw / 1920) * var(--field-width));
+  height: calc((100vh / 1080) * var(--field-height));
+  display: flex;
+  align-items: center;
+  color: var(--field-color);
+  font-family: 'Teko', 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+  font-size: calc((100vw / 1920) * var(--field-font-size));
+  font-weight: var(--field-font-weight);
+  letter-spacing: calc((100vw / 1920) * 0.6px);
+  line-height: 1;
+  text-align: var(--field-text-align);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 1px 1px rgba(255, 255, 255, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+.live-qr-slot {
+  position: absolute;
+  z-index: 5;
+  left: calc((100vw / 1920) * var(--qr-left));
+  top: calc((100vh / 1080) * var(--qr-top));
+  width: calc((100vw / 1920) * var(--qr-width));
+  height: calc((100vh / 1080) * var(--qr-height));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.live-qr-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
