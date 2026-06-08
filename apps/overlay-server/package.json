@@ -1,0 +1,14 @@
+{
+  "name": "@miss-evil/overlay-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node src/socket-server.mjs",
+    "start": "node src/socket-server.mjs",
+    "check": "node --check src/env.mjs && node --check src/overlay-state.mjs && node --check src/providers/live-data-config.mjs && node --check src/socket-server.mjs"
+  },
+  "dependencies": {
+    "socket.io": "latest"
+  }
+}

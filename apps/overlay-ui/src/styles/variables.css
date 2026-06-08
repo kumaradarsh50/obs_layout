@@ -1,0 +1,9 @@
+:root {
+  --canvas-width: 1920px;
+  --canvas-height: 1080px;
+  --surface: #060b13;
+  --panel: #0d1724;
+  --text: #ffffff;
+  --muted: #c9d0de;
+  --accent: #6ec5ff;
+}
