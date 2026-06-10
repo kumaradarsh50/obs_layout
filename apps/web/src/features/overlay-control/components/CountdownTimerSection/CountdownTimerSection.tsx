@@ -4,8 +4,6 @@ import type {
   ScreenId,
   StartingScreenConfig,
 } from '../../../../types/overlay.types';
-import { PropertyInput } from '../../../../components/control/PropertyInput';
-import { PropertySection } from '../../../../components/control/PropertySection';
 import styles from '../../../../screens/ControlScreen/ControlPanel.module.scss';
 import { TIMER_ANCHORS } from '../../constants/overlayControl.constants';
 import {
@@ -14,6 +12,8 @@ import {
   numberValue,
   updateDurationValue,
 } from '../../utils/overlayControl.utils';
+import { PropertyInput } from '../PropertyInput';
+import { PropertySection } from '../PropertySection';
 
 type CountdownTimerSectionProps = {
   screen: StartingScreenConfig | BrbScreenConfig;

@@ -8,16 +8,16 @@ import type {
   ScreenId,
   StartingScreenConfig,
 } from '../../../../types/overlay.types';
-import { Button } from '../../../../components/common/Button';
-import { AssetDropzone } from '../../../../components/control/AssetDropzone';
-import { PropertySection } from '../../../../components/control/PropertySection';
-import { PropertyToggle } from '../../../../components/control/PropertyToggle';
+import { Button } from '../../../../components/ui/Button';
 import styles from '../../../../screens/ControlScreen/ControlPanel.module.scss';
 import type { ScreenUpdater } from '../../types/overlayControl.types';
+import { AssetDropzone } from '../AssetDropzone';
 import { BackgroundImageSection } from '../BackgroundImageSection/BackgroundImageSection';
 import { CountdownTimerSection } from '../CountdownTimerSection/CountdownTimerSection';
 import { HotkeySection } from '../HotkeySection/HotkeySection';
 import { OverlayFieldsSection } from '../OverlayFieldsSection/OverlayFieldsSection';
+import { PropertySection } from '../PropertySection';
+import { PropertyToggle } from '../PropertyToggle';
 
 type ScreenSettingsPanelProps = {
   disabled?: boolean;

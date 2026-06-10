@@ -4,8 +4,8 @@ import type {
   OverlayScreenConfig,
   ScreenId,
 } from '../../../../types/overlay.types';
-import { AssetDropzone } from '../../../../components/control/AssetDropzone';
-import { PropertySection } from '../../../../components/control/PropertySection';
+import { AssetDropzone } from '../AssetDropzone';
+import { PropertySection } from '../PropertySection';
 
 type BackgroundImageSectionProps = {
   disabled?: boolean;

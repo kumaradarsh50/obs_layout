@@ -1,12 +1,12 @@
-import { ControlHeader } from '../../components/control/ControlHeader';
-import { ControlLayout } from '../../components/control/ControlLayout';
-import { ControlSidebar } from '../../components/control/ControlSidebar';
-import { MobileBottomNav } from '../../components/control/MobileBottomNav';
-import { PropertiesPanel } from '../../components/control/PropertiesPanel';
-import { ScreenList } from '../../components/control/ScreenList';
-import { ScreenPreviewCard } from '../../components/control/ScreenPreviewCard';
-import { StreamStatsGrid } from '../../components/control/StreamStatsGrid';
 import { AppShell } from '../../components/common/AppShell';
+import { ControlHeader } from '../../features/overlay-control/components/ControlHeader';
+import { ControlLayout } from '../../features/overlay-control/components/ControlLayout';
+import { ControlSidebar } from '../../features/overlay-control/components/ControlSidebar';
+import { MobileBottomNav } from '../../features/overlay-control/components/MobileBottomNav';
+import { ScreenList } from '../../features/overlay-control/components/ScreenList';
+import { ScreenPreviewCard } from '../../features/overlay-control/components/ScreenPreviewCard';
+import { ScreenSettingsPanel } from '../../features/overlay-control/components/ScreenSettingsPanel/ScreenSettingsPanel';
+import { StreamStatsGrid } from '../../features/overlay-control/components/StreamStatsGrid';
 import { useOverlayControl } from '../../features/overlay-control/hooks/useOverlayControl';
 import styles from './ControlPanel.module.scss';
 
@@ -87,7 +87,7 @@ export function ControlScreen() {
           </div>
         }
         properties={
-          <PropertiesPanel
+          <ScreenSettingsPanel
             disabled={status !== 'idle'}
             isDirty={isDirty}
             screen={selectedScreen}

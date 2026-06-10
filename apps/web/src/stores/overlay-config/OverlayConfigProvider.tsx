@@ -9,13 +9,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { replaceAsset as replaceAssetRequest } from '../api/assetsApi';
-import { getApiErrorMessage } from '../api/httpClient';
-import { getOverlayConfig, saveOverlayConfig } from '../api/overlayConfigApi';
-import { getDummyOverlayData } from '../api/overlayDataApi';
-import { publishOverlay as publishOverlayRequest } from '../api/publishApi';
-import { getSession } from '../api/sessionApi';
-import { connectConfigRealtime } from '../services/realtimeClient';
+import { replaceAsset as replaceAssetRequest } from '../../api/assetsApi';
+import { getApiErrorMessage } from '../../api/httpClient';
+import { getOverlayConfig, saveOverlayConfig } from '../../api/overlayConfigApi';
+import { getDummyOverlayData } from '../../api/overlayDataApi';
+import { publishOverlay as publishOverlayRequest } from '../../api/publishApi';
+import { getSession } from '../../api/sessionApi';
+import { connectConfigRealtime } from '../../services/realtimeClient';
 import type {
   OverlayUser,
   Project,
@@ -23,11 +23,11 @@ import type {
   Subscription,
   SubscriptionPlan,
   Workspace,
-} from '../types/api.types';
+} from '../../types/api.types';
 import {
   DEFAULT_DUMMY_OVERLAY_DATA,
   DEFAULT_OVERLAY_CONFIG,
-} from '../constants/defaultOverlayConfig';
+} from '../../constants/defaultOverlayConfig';
 import type {
   AssetType,
   DummyOverlayData,
@@ -36,7 +36,7 @@ import type {
   OverlayScreenConfig,
   ScreenId,
   TimerDynamicField,
-} from '../types/overlay.types';
+} from '../../types/overlay.types';
 
 type StoreStatus = 'idle' | 'loading' | 'saving';
 

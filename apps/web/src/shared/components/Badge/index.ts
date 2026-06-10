@@ -1,1 +1,1 @@
-export { Badge } from './Badge';
+export { Badge } from '../../../components/ui/Badge';

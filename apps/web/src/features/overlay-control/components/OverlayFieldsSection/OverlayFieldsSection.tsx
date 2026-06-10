@@ -3,8 +3,6 @@ import type {
   OverlayScreenConfig,
   ScreenId,
 } from '../../../../types/overlay.types';
-import { PropertyInput } from '../../../../components/control/PropertyInput';
-import { PropertySection } from '../../../../components/control/PropertySection';
 import styles from '../../../../screens/ControlScreen/ControlPanel.module.scss';
 import { REQUIRED_FIELD_KEYS } from '../../constants/overlayControl.constants';
 import type { ScreenUpdater } from '../../types/overlayControl.types';
@@ -13,6 +11,8 @@ import {
   getFieldLabel,
   getTextFieldEntries,
 } from '../../utils/overlayControl.utils';
+import { PropertyInput } from '../PropertyInput';
+import { PropertySection } from '../PropertySection';
 
 type OverlayFieldsSectionProps = {
   screen: OverlayScreenConfig;

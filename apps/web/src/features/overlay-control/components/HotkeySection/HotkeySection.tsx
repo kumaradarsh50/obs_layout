@@ -1,5 +1,5 @@
-import { PropertySection } from '../../../../components/control/PropertySection';
 import styles from '../../../../screens/ControlScreen/ControlPanel.module.scss';
+import { PropertySection } from '../PropertySection';
 
 type HotkeySectionProps = {
   index: number;
