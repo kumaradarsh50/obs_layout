@@ -4,8 +4,6 @@ import { APP_CONFIG } from '../config/appConfig';
 import type { PublishedOverlay } from '../types/api.types';
 import type { OverlayConfig } from '../types/overlay.types';
 
-type OverlayUpdateHandler = () => void;
-
 type OverlayConfigSavedPayload = {
   type: typeof SOCKET_EVENTS.overlayConfigSaved;
   config: OverlayConfig;
@@ -25,6 +23,10 @@ type AssetReplacedPayload = {
   version: number;
 };
 
+type OverlayUpdatePayload = OverlayPublishedPayload;
+
+type OverlayUpdateHandler = (payload: OverlayUpdatePayload) => void;
+
 type ConfigRealtimeHandlers = {
   onAssetReplaced?: (payload: AssetReplacedPayload) => void;
   onConfigSaved?: (payload: OverlayConfigSavedPayload) => void;
@@ -40,6 +42,8 @@ function createSocket(query?: Record<string, string>) {
   return io(getSocketBaseUrl(), {
     transports: ['websocket'],
     query,
+    timeout: 5000,
+    reconnectionDelayMax: 10000,
   });
 }
 
@@ -54,9 +58,10 @@ export function connectOverlayRealtime(
   });
 
   socket.on(SOCKET_EVENTS.overlayUpdate, onOverlayUpdate);
-  socket.on(SOCKET_EVENTS.overlayPublished, onOverlayUpdate);
 
   return () => {
+    socket.off('connect');
+    socket.off(SOCKET_EVENTS.overlayUpdate, onOverlayUpdate);
     socket.disconnect();
   };
 }
@@ -81,6 +86,18 @@ export function connectConfigRealtime({
   }
 
   return () => {
+    if (onConfigSaved) {
+      socket.off(SOCKET_EVENTS.overlayConfigSaved, onConfigSaved);
+    }
+
+    if (onOverlayPublished) {
+      socket.off(SOCKET_EVENTS.overlayPublished, onOverlayPublished);
+    }
+
+    if (onAssetReplaced) {
+      socket.off(SOCKET_EVENTS.assetReplaced, onAssetReplaced);
+    }
+
     socket.disconnect();
   };
 }

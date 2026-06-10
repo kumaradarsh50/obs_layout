@@ -1,35 +1,4 @@
-$bg: #05060d;
-$bg-soft: #070812;
-$panel: #0d111d;
-$card: #0e1220;
-$input: #101522;
-$border: rgba(255, 255, 255, 0.08);
-$border-strong: rgba(255, 255, 255, 0.14);
-$pink: #ff1ea8;
-$pink-dark: #d4147d;
-$cyan: #25d9ff;
-$green: #28e86d;
-$text: #ffffff;
-$muted: #a7a9b8;
-$quiet: #6f7285;
-
-@mixin glass-card {
-  border: 1px solid $border;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008)),
-    rgba(14, 18, 32, 0.92);
-  box-shadow:
-    0 22px 70px rgba(0, 0, 0, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-
-@mixin button-reset {
-  border: 0;
-  padding: 0;
-  font: inherit;
-  background: transparent;
-  cursor: pointer;
-}
+@use "../../features/overlay-control/styles/controlTokens" as *;
 
 .controlLayout {
   --control-bg: #{$bg};

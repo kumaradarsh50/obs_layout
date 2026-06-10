@@ -23,7 +23,15 @@ const processes = [
   return child;
 });
 
+let isShuttingDown = false;
+
 function shutdown(code = 0) {
+  if (isShuttingDown) {
+    return;
+  }
+
+  isShuttingDown = true;
+
   for (const child of processes) {
     if (!child.killed) {
       child.kill('SIGTERM');
@@ -33,5 +41,5 @@ function shutdown(code = 0) {
   process.exit(code);
 }
 
-process.on('SIGINT', () => shutdown(0));
-process.on('SIGTERM', () => shutdown(0));
+process.once('SIGINT', () => shutdown(0));
+process.once('SIGTERM', () => shutdown(0));

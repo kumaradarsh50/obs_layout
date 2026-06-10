@@ -1,4 +1,4 @@
-import { OverlaySceneRenderer } from '../../components/common/OverlaySceneRenderer';
+import { OverlaySceneRenderer } from '../../features/overlay-render/components/OverlaySceneRenderer';
 import { useOverlayConfig } from '../../hooks/useOverlayConfig';
 import './StartingScreen.css';
 

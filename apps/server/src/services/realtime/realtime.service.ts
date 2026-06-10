@@ -27,6 +27,11 @@ class RealtimeHub {
   private io: SocketServer | null = null;
 
   attach(server: HttpServer) {
+    if (this.io) {
+      logger.info('Realtime overlay socket server already attached.');
+      return;
+    }
+
     this.io = new SocketServer(server, {
       cors: {
         origin: true,
@@ -49,6 +54,16 @@ class RealtimeHub {
     });
 
     logger.info('Realtime overlay socket server attached.');
+  }
+
+  close() {
+    if (!this.io) {
+      return;
+    }
+
+    this.io.close();
+    this.io = null;
+    logger.info('Realtime overlay socket server stopped.');
   }
 
   emit(payload: OverlayEventPayload) {

@@ -12,6 +12,28 @@ function cloneConfig(config: OverlayConfig): OverlayConfig {
   return JSON.parse(JSON.stringify(config)) as OverlayConfig;
 }
 
+const configWriteQueues = new Map<string, Promise<void>>();
+
+async function writeUserConfigInOrder(userId: string, config: OverlayConfig) {
+  const filePath = resolveUserOverlayConfigFile(userId);
+  const previousWrite = configWriteQueues.get(userId) ?? Promise.resolve();
+  const nextWrite = previousWrite
+    .catch(() => {
+      // Keep the queue alive even if an earlier save failed.
+    })
+    .then(() => writeJsonFile(filePath, config));
+
+  configWriteQueues.set(userId, nextWrite);
+
+  try {
+    await nextWrite;
+  } finally {
+    if (configWriteQueues.get(userId) === nextWrite) {
+      configWriteQueues.delete(userId);
+    }
+  }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
@@ -82,7 +104,7 @@ export const overlayConfigService = {
   async saveConfig(config: unknown, userId?: string) {
     validateOverlayConfig(config);
     const safeUserId = sanitizeUserId(userId);
-    await writeJsonFile(resolveUserOverlayConfigFile(safeUserId), config);
+    await writeUserConfigInOrder(safeUserId, config);
     await withOptionalDatabase('sync overlay config', async () => {
       await ensureLocalSaasRecords(config);
     });
@@ -97,7 +119,7 @@ export const overlayConfigService = {
   async resetConfig(userId?: string) {
     const config = cloneConfig(defaultOverlayConfig);
     const safeUserId = sanitizeUserId(userId);
-    await writeJsonFile(resolveUserOverlayConfigFile(safeUserId), config);
+    await writeUserConfigInOrder(safeUserId, config);
     return config;
   },
 };

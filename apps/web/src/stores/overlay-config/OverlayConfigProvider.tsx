@@ -1,8 +1,5 @@
-/* eslint-disable react-refresh/only-export-components */
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -17,7 +14,6 @@ import { publishOverlay as publishOverlayRequest } from '../../api/publishApi';
 import { getSession } from '../../api/sessionApi';
 import { connectConfigRealtime } from '../../services/realtimeClient';
 import type {
-  OverlayUser,
   Project,
   PublishedOverlay,
   Subscription,
@@ -37,102 +33,22 @@ import type {
   ScreenId,
   TimerDynamicField,
 } from '../../types/overlay.types';
-
-type StoreStatus = 'idle' | 'loading' | 'saving';
-
-type OverlayConfigStoreValue = {
-  config: OverlayConfig;
-  currentUser: OverlayUser | null;
-  dummyData: DummyOverlayData;
-  error: string | null;
-  isDirty: boolean;
-  plan: SubscriptionPlan | null;
-  project: Project | null;
-  publishedOverlay: PublishedOverlay | null;
-  subscription: Subscription | null;
-  selectedScreen: OverlayScreenConfig;
-  selectedScreenId: ScreenId;
-  status: StoreStatus;
-  workspace: Workspace | null;
-  clearError: () => void;
-  loadConfig: () => Promise<void>;
-  loadDummyData: () => Promise<void>;
-  loadSession: () => Promise<void>;
-  replaceAsset: (
-    screenId: ScreenId,
-    assetType: AssetType,
-    file: File,
-  ) => Promise<void>;
-  publishOverlay: () => Promise<PublishedOverlay | null>;
-  saveConfig: (config: OverlayConfig) => Promise<void>;
-  saveCurrentConfig: () => Promise<void>;
-  selectScreen: (screenId: ScreenId) => void;
-  updateField: (
-    screenId: ScreenId,
-    fieldPath: string,
-    value: OverlayConfigFieldValue,
-  ) => void;
-  updateScreenConfig: (
-    screenId: ScreenId,
-    updater: (screen: OverlayScreenConfig) => OverlayScreenConfig,
-  ) => void;
-  updateTimerConfig: (
-    screenId: 'starting' | 'brb',
-    patch: Partial<TimerDynamicField>,
-  ) => void;
-};
-
-type JsonObject = Record<string, unknown>;
-
-const OverlayConfigStoreContext = createContext<OverlayConfigStoreValue | null>(
-  null,
-);
-
-const DEFAULT_ADMIN_USER: OverlayUser = {
-  email: 'admin@missevil.local',
-  id: 'admin',
-  name: 'MissEVIL Admin',
-  role: 'admin',
-};
-
-function cloneConfig<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function isRecord(value: unknown): value is JsonObject {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function setDeepValue(
-  target: JsonObject,
-  fieldPath: string,
-  value: OverlayConfigFieldValue,
-) {
-  const parts = fieldPath.split('.').filter(Boolean);
-  let cursor = target;
-
-  for (const part of parts.slice(0, -1)) {
-    const nextValue = cursor[part];
-
-    if (!isRecord(nextValue)) {
-      cursor[part] = {};
-    }
-
-    cursor = cursor[part] as JsonObject;
-  }
-
-  const finalPart = parts[parts.length - 1];
-
-  if (finalPart) {
-    cursor[finalPart] = value;
-  }
-}
+import { OverlayConfigStoreContext } from './OverlayConfigContext';
+import type {
+  OverlayConfigStoreValue,
+  StoreStatus,
+} from './overlayConfigStore.types';
+import {
+  cloneConfig,
+  DEFAULT_ADMIN_USER,
+  setDeepValue,
+} from './overlayConfigStore.utils';
 
 export function OverlayConfigProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<OverlayConfig>(() =>
     cloneConfig(DEFAULT_OVERLAY_CONFIG),
   );
-  const [currentUser, setCurrentUser] = useState<OverlayUser>(DEFAULT_ADMIN_USER);
+  const [currentUser, setCurrentUser] = useState(DEFAULT_ADMIN_USER);
   const [dummyData, setDummyData] = useState<DummyOverlayData>(
     DEFAULT_DUMMY_OVERLAY_DATA,
   );
@@ -289,7 +205,10 @@ export function OverlayConfigProvider({ children }: { children: ReactNode }) {
     (screenId: ScreenId, fieldPath: string, value: OverlayConfigFieldValue) => {
       const currentConfig = configRef.current;
       const nextConfig = cloneConfig(currentConfig);
-      const screen = nextConfig.screens[screenId] as unknown as JsonObject;
+      const screen = nextConfig.screens[screenId] as unknown as Record<
+        string,
+        unknown
+      >;
 
       setDeepValue(screen, fieldPath, value);
       setDraftConfig(nextConfig);
@@ -451,14 +370,4 @@ export function OverlayConfigProvider({ children }: { children: ReactNode }) {
       {children}
     </OverlayConfigStoreContext.Provider>
   );
-}
-
-export function useOverlayConfigStore() {
-  const value = useContext(OverlayConfigStoreContext);
-
-  if (!value) {
-    throw new Error('useOverlayConfigStore must be used inside OverlayConfigProvider.');
-  }
-
-  return value;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { getPublicOverlay } from '../../api/publishApi';
-import { OverlaySceneRenderer } from '../../components/common/OverlaySceneRenderer';
+import { OverlaySceneRenderer } from '../../features/overlay-render/components/OverlaySceneRenderer';
 import { DEFAULT_DUMMY_OVERLAY_DATA } from '../../constants/defaultOverlayConfig';
 import { connectOverlayRealtime } from '../../services/realtimeClient';
 import type {
@@ -60,8 +60,13 @@ export function PublicOverlayScreen() {
     }
 
     void loadPublishedOverlay();
-    const disconnect = connectOverlayRealtime(publishSlug, () => {
-      void loadPublishedOverlay();
+    const disconnect = connectOverlayRealtime(publishSlug, (payload) => {
+      if (payload.publishedOverlay.slug !== publishSlug) {
+        return;
+      }
+
+      setConfig(payload.publishedOverlay.config);
+      setError(null);
     });
 
     return () => {

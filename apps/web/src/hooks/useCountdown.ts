@@ -110,8 +110,24 @@ export function useCountdown(durationSeconds: number, storageKey = 'default') {
   }, [durationSeconds, storageKey]);
 
   useEffect(() => {
+    const initialRemaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+
+    if (initialRemaining <= 0) {
+      setRemainingSeconds(0);
+      return undefined;
+    }
+
     const intervalId = window.setInterval(() => {
-      setRemainingSeconds(Math.max(0, Math.ceil((endTime - Date.now()) / 1000)));
+      const nextRemaining = Math.max(
+        0,
+        Math.ceil((endTime - Date.now()) / 1000),
+      );
+
+      setRemainingSeconds(nextRemaining);
+
+      if (nextRemaining <= 0) {
+        window.clearInterval(intervalId);
+      }
     }, 1000);
 
     return () => window.clearInterval(intervalId);

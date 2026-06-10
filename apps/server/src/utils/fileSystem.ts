@@ -1,6 +1,7 @@
 import { constants as fsConstants } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 export async function ensureDir(dirPath: string) {
   await fs.mkdir(dirPath, { recursive: true });
@@ -35,7 +36,7 @@ export async function readJsonFile<T>(filePath: string, fallback: T) {
 
 export async function writeJsonFile<T>(filePath: string, value: T) {
   await ensureDir(path.dirname(filePath));
-  const tempPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  const tempPath = `${filePath}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`;
   const payload = `${JSON.stringify(value, null, 2)}\n`;
 
   await fs.writeFile(tempPath, payload, 'utf8');
