@@ -1,0 +1,17 @@
+:root {
+  --color-bg: #0b0d12;
+  --color-panel: #151922;
+  --color-panel-strong: #1b202b;
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-border-hot: rgba(255, 47, 147, 0.45);
+  --color-text: #f6f4f8;
+  --color-muted: #9da3b1;
+  --color-pink: #ff2f93;
+  --color-pink-soft: rgba(255, 47, 147, 0.14);
+  --color-gold: #ffd56a;
+  --color-gold-soft: rgba(255, 213, 106, 0.12);
+  --shadow-panel: 0 22px 70px rgba(0, 0, 0, 0.44);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+}

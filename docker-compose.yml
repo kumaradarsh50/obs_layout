@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: miss-evil-overlay-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: miss_evil
+      POSTGRES_PASSWORD: miss_evil_local
+      POSTGRES_DB: miss_evil_overlay
+    ports:
+      - "5432:5432"
+    volumes:
+      - miss_evil_overlay_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U miss_evil -d miss_evil_overlay"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  miss_evil_overlay_postgres:

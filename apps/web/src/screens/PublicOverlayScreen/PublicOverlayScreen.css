@@ -1,0 +1,16 @@
+.public-overlay-screen,
+.preview-overlay-screen {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+}
+
+.public-overlay-screen__state {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  color: #ffffff;
+  background: rgba(11, 13, 18, 0.92);
+  font: 700 18px/1.4 Inter, system-ui, sans-serif;
+}

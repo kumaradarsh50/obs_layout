@@ -1,16 +1,34 @@
 # MissEVIL Live Overlay
 
-Professional React + Vite + TypeScript OBS Browser Source overlay for MissEVIL Live BGMI streams.
+React + Node.js OBS overlay control system for MissEVIL Live. The current app runs locally with mock auth, mock billing, file-backed config fallback, safe asset replacement, publishing, and realtime overlay update events. It is structured so Postgres/Prisma, real auth, Stripe, and provider APIs can be added without rewriting the overlay renderer.
 
-Theme: dark navy/black, metallic gold, electric blue, cyan glow, glass panels, particles, lightning, and Golden Dynasty inspired battle energy.
+## Current Architecture
 
-## Tech Stack
+```text
+apps/web/          React + Vite + TypeScript dashboard and OBS render routes
+apps/server/       Express + TypeScript API, asset storage, publish, realtime
+packages/shared/   Shared API and overlay contracts
+docker-compose.yml Local PostgreSQL for Prisma testing
+```
 
-- React + Vite + TypeScript
-- GSAP for scene animation
-- Socket.IO for real-time overlay updates
-- localStorage backup cache
-- CSS design tokens in `apps/overlay-ui/src/styles/tokens.css`
+Active OBS routes:
+
+```text
+http://localhost:5173/starting
+http://localhost:5173/live
+http://localhost:5173/brb
+http://localhost:5173/ending
+http://localhost:5173/control
+```
+
+Published OBS route after clicking Publish:
+
+```text
+http://localhost:5173/overlay/miss-evil-live/starting
+http://localhost:5173/overlay/miss-evil-live/live
+http://localhost:5173/overlay/miss-evil-live/brb
+http://localhost:5173/overlay/miss-evil-live/ending
+```
 
 ## Setup
 
@@ -20,104 +38,70 @@ Install dependencies:
 npm install
 ```
 
-Run the React overlay:
+Copy env examples:
 
 ```bash
-npm run dev:ui
+cp .env.example .env
+cp apps/web/.env.example apps/web/.env
+cp apps/server/.env.example apps/server/.env
 ```
 
-Run the required Node/Socket.IO backend in a second terminal:
-
-```bash
-npm run dev:server
-```
-
-Or run both together:
+Run web and API together:
 
 ```bash
 npm run dev
 ```
 
+Or run them separately:
+
+```bash
+npm run dev:web
+npm run dev:server
+```
+
 Default local services:
 
 ```text
-React/Vite: http://localhost:5173
-API/Socket.IO: http://localhost:5174
+Web:    http://localhost:5173
+API:    http://localhost:3001/api
+Socket: http://localhost:3001
 ```
 
-For production-style UI preview, build and preview the UI separately:
+For LAN/OBS testing, Vite runs on `0.0.0.0`. Open the same route using your machine IP, for example:
+
+```text
+http://192.168.0.95:5173/live
+```
+
+## Local Database
+
+Start PostgreSQL:
 
 ```bash
-npm run build
-npm run preview
+npm run db:up
 ```
 
-Keep the backend running separately for data:
+Generate Prisma client:
 
 ```bash
-npm run start
+npm --workspace @miss-evil/server run db:generate
 ```
 
-## Environment Variables
-
-Copy the example file:
+Run migrations and seed mock SaaS data:
 
 ```bash
-cp .env.example .env
+npm run db:migrate
+npm run db:seed
 ```
 
-Client-side variables must use `VITE_` and must not contain secrets:
+The server still works without Docker/Postgres for core overlay editing because it keeps a file-backed fallback in:
 
 ```text
-VITE_OVERLAY_API_URL=http://localhost:5174
-VITE_OVERLAY_SOCKET_URL=http://localhost:5174
-VITE_ENABLE_OPTIONAL_ASSETS=false
+apps/server/src/data/users/admin/overlay-config.json
+apps/server/src/data/published/miss-evil-live.json
 ```
 
-Server-only variables are loaded by the backend from `.env`:
-
-```text
-OVERLAY_SOCKET_HOST=127.0.0.1
-OVERLAY_SOCKET_PORT=5174
-OVERLAY_CLIENT_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
-OVERLAY_UPDATE_TOKEN=
-```
-
-For future provider integrations, keep API credentials server-side only:
-
-```text
-YOUTUBE_API_KEY=
-YOUTUBE_CHANNEL_ID=
-YOUTUBE_LIVE_CHAT_ID=
-STREAMLABS_SOCKET_TOKEN=
-STREAMELEMENTS_JWT=
-```
-
-Do not put YouTube, Streamlabs, or StreamElements secrets in `VITE_` variables because those are bundled into browser code.
-
-## OBS Browser Sources
-
-Recommended OBS Browser Source size:
-
-```text
-Width:  1920
-Height: 1080
-FPS:    60
-```
-
-Use these URLs:
-
-```text
-Starting Soon: http://localhost:5173/starting
-Live Overlay:  http://localhost:5173/live
-Be Right Back: http://localhost:5173/brb
-Ending:        http://localhost:5173/ending
-Control Panel: http://localhost:5173/control
-```
-
-Use `/control` in a normal browser tab, not as an OBS source. `/live` is designed with a transparent gameplay-safe area and a premium right-side information panel.
-
-## Real-Time Control
+## Control Panel Flow
 
 Open:
 
@@ -125,145 +109,94 @@ Open:
 http://localhost:5173/control
 ```
 
-You can update:
+What works locally:
 
-- Latest subscriber
-- Latest donation
-- Top donor
-- Current viewers
-- Social handle
-- Starting countdown time
-- Reduced motion mode
+- Mock admin session: `admin@missevil.local`
+- Screen selection: Starting, Live, BRB, Ending
+- Immediate preview edits using 1920x1080 coordinates
+- Save Config writes the current draft to the backend config file
+- Save Timer writes config and resets the local countdown timer
+- Asset uploads replace known files under `apps/web/public/assets`
+- Publish Changes creates/updates `PublishedOverlay`
+- Public overlay routes listen for realtime publish events
+- Billing panel shows mock Free/Pro/Creator plan boundaries
 
-Socket.IO pushes updates instantly to OBS scenes. localStorage is also written as a backup cache.
+## Asset Replacement
 
-External tools can push values later using:
+The frontend never writes files directly. Uploads go to:
+
+```text
+POST /api/assets/replace
+```
+
+The backend validates file type and replaces fixed target files:
+
+```text
+starting background -> apps/web/public/assets/starting/bg-cinematic.png
+live background     -> apps/web/public/assets/live/live-bg.png
+live qr             -> apps/web/public/assets/live/qr-placeholder.png
+brb background      -> apps/web/public/assets/brb/brb-bg.png
+ending background   -> apps/web/public/assets/ending/ending-bg.png
+```
+
+Old assets are backed up under:
+
+```text
+apps/web/public/assets/backups/
+```
+
+## API Surface
+
+```text
+GET  /api/health
+GET  /api/session
+GET  /api/billing/plans
+GET  /api/overlay-config?userId=admin
+PUT  /api/overlay-config?userId=admin
+GET  /api/overlay-data/dummy
+POST /api/assets/replace
+POST /api/overlays/publish
+GET  /api/overlays/public/:slug
+```
+
+Realtime events are emitted over Socket.IO on the API server:
+
+```text
+overlay-config:saved
+asset:replaced
+overlay:published
+overlay:update
+```
+
+## Production Checks
 
 ```bash
-curl -X POST http://localhost:5174/update \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer $OVERLAY_UPDATE_TOKEN" \
-  -d '{"latestSubscriber":"new_sub","currentViewers":"1450"}'
-```
-
-If `OVERLAY_UPDATE_TOKEN` is blank, the token header is not required. Use a token before exposing the socket server outside your own machine.
-
-## Assets
-
-Replace or add production assets in:
-
-```text
-apps/overlay-ui/public/assets/
-```
-
-Expected filenames:
-
-```text
-miss-evil-logo.png
-starting-bg.png
-live-right-character.png
-lightning-overlay.webm
-particles.webm
-frame-gold-blue.png
-```
-
-Missing assets will not break the overlay. CSS gradients, particles, and fallback effects continue to render.
-
-Optional image/video asset requests are disabled by default for clean Lighthouse and OBS performance. After placing optimized production files in `apps/overlay-ui/public/assets/`, enable them with:
-
-```env
-VITE_ENABLE_OPTIONAL_ASSETS=true
-```
-
-## Customize Theme
-
-Edit design tokens:
-
-```text
-apps/overlay-ui/src/styles/tokens.css
-```
-
-Important variables:
-
-```css
---color-gold
---color-blue
---color-cyan
---color-navy-950
---gradient-stage
---gradient-panel
---shadow-panel
---right-panel-width
-```
-
-Scene and component styling lives in:
-
-```text
-apps/overlay-ui/src/styles/overlay.css
-apps/overlay-ui/src/styles/global.css
-```
-
-## Customize Text
-
-Default mock/control values live in one shared file:
-
-```text
-packages/overlay-config/overlay-defaults.json
-```
-
-Live scene widgets are in:
-
-```text
-apps/overlay-ui/src/components/RightInfoPanel.tsx
-apps/overlay-ui/src/components/StatCard.tsx
-apps/overlay-ui/src/components/SocialBar.tsx
-```
-
-Scene routes are in:
-
-```text
-apps/overlay-ui/src/scenes/
-```
-
-## Project Structure
-
-```text
-apps/overlay-ui/         React + Vite OBS overlay UI
-apps/overlay-server/     Node API + Socket.IO backend
-packages/overlay-config/ Shared overlay defaults
-apps/overlay-ui/public/  OBS-ready images and videos
-apps/overlay-ui/src/     React components, scenes, store, styles, utils
-```
-
-## Build
-
-Create a production build:
-
-```bash
+npm run typecheck
+npm --workspace @miss-evil/server test
+npm --workspace @miss-evil/web test
 npm run build
 ```
 
-Run lint, TypeScript, and production build together:
+## Local Test Checklist
 
-```bash
-npm run check
-```
+- Open `/control` and confirm mock admin session loads.
+- Select Starting and move timer coordinates; preview should update instantly.
+- Press Save Timer; refresh `/starting` and confirm saved timer config loads.
+- Select Live and edit text/QR visibility; preview should update instantly.
+- Press Save Config; refresh `/live` and confirm backend-saved config loads.
+- Upload a background or QR image; confirm backend replaces the fixed asset file.
+- Press Publish Changes; copy the published URL from the success alert.
+- Open `/overlay/miss-evil-live/live` as the OBS Browser Source route.
+- Keep the public overlay open, publish again, and confirm it reloads through realtime.
+- Open Billing and confirm mock plan restrictions are visible.
 
-Preview the production build:
+## Hosting Roadmap
 
-```bash
-npm run preview
-```
-
-Run the production data backend:
-
-```bash
-npm run start
-```
-
-## Notes For OBS
-
-- Keep OBS Browser Source dimensions at `1920x1080`.
-- Enable transparency for scenes like `/live`.
-- Use reduced motion from `/control` if streaming at high load, 1080p60, or 1440p60.
-- Keep `npm run dev:server` running for instant data updates in development.
+1. Replace mock auth with Clerk/Auth0/NextAuth-style JWT validation in `auth.middleware.ts`.
+2. Move overlay config persistence fully from JSON fallback to Prisma repositories.
+3. Add Stripe checkout, customer portal, and webhook handling behind `billing/`.
+4. Store uploaded assets in S3/R2 instead of local `public/assets`.
+5. Add workspace/project CRUD screens and invite-based team access.
+6. Add audit logs for publish, asset replacement, and billing events.
+7. Add real provider integrations for YouTube, Streamlabs, StreamElements, and OBS WebSocket.
+8. Deploy API behind HTTPS with strict CORS, rate limits, and secret-managed env vars.

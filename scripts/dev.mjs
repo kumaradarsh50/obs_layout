@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process';
 const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 const processes = [
-  ['@miss-evil/overlay-server', 'dev'],
-  ['@miss-evil/overlay-ui', 'dev'],
+  ['@miss-evil/web', 'dev'],
+  ['@miss-evil/server', 'dev'],
 ].map(([workspace, script]) => {
   const child = spawn(
     npmCommand,

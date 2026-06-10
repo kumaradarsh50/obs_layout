@@ -1,0 +1,36 @@
+.billing-screen {
+  min-height: 100vh;
+  padding: 32px;
+  color: var(--color-text);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(255, 47, 147, 0.16), transparent 32%),
+    #0b0d12;
+}
+
+.billing-screen__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.billing-plan {
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 20px;
+  background: rgba(21, 25, 34, 0.9);
+  box-shadow: var(--shadow-card);
+}
+
+.billing-plan--active {
+  border-color: rgba(255, 47, 147, 0.62);
+  box-shadow: 0 0 32px rgba(255, 47, 147, 0.14);
+}
+
+.billing-plan h2 {
+  margin: 0 0 8px;
+}
+
+.billing-plan strong {
+  color: var(--color-gold);
+}

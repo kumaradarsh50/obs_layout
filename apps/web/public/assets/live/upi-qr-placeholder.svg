@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Dummy UPI QR code">
+  <rect width="240" height="240" rx="14" fill="#ffffff"/>
+  <rect x="8" y="8" width="224" height="224" rx="10" fill="#ffffff" stroke="#111111" stroke-width="4"/>
+  <g fill="#111111">
+    <path d="M24 24h54v54H24zM162 24h54v54h-54zM24 162h54v54H24z"/>
+    <path fill="#ffffff" d="M36 36h30v30H36zM174 36h30v30h-30zM36 174h30v30H36z"/>
+    <path d="M44 44h14v14H44zM182 44h14v14h-14zM44 182h14v14H44z"/>
+    <path d="M96 24h16v16H96zM128 24h16v16h-16zM112 40h16v16h-16zM144 48h16v16h-16z"/>
+    <path d="M88 72h16v16H88zM120 72h16v16h-16zM152 80h16v16h-16zM184 88h16v16h-16z"/>
+    <path d="M88 104h16v16H88zM104 120h16v16h-16zM136 104h16v16h-16zM168 120h16v16h-16zM200 112h16v16h-16z"/>
+    <path d="M88 152h16v16H88zM120 144h16v16h-16zM152 152h16v16h-16zM184 144h16v16h-16z"/>
+    <path d="M96 184h16v16H96zM128 168h16v16h-16zM144 200h16v16h-16zM176 176h16v16h-16zM200 200h16v16h-16z"/>
+    <path d="M104 88h16v16h-16zM136 88h16v16h-16zM160 104h16v16h-16zM184 128h16v16h-16z"/>
+    <path d="M88 200h16v16H88zM112 208h16v16h-16zM168 208h16v16h-16z"/>
+  </g>
+  <rect x="74" y="102" width="92" height="36" rx="8" fill="#ffffff"/>
+  <text x="120" y="126" fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="900" text-anchor="middle">UPI</text>
+  <text x="120" y="226" fill="#111111" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" text-anchor="middle">dummy: missevil@upi</text>
+</svg>

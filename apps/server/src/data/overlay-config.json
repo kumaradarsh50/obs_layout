@@ -1,0 +1,147 @@
+{
+  "selectedScreenId": "starting",
+  "autoSave": true,
+  "screens": {
+    "starting": {
+      "id": "starting",
+      "name": "Starting",
+      "route": "/starting",
+      "backgroundImagePath": "/assets/starting/bg-cinematic.png",
+      "previewImagePath": "/assets/starting/bg-cinematic.png",
+      "enabled": true,
+      "dynamicFields": {
+        "timer": {
+          "left": 560,
+          "top": 645,
+          "width": 760,
+          "height": 210,
+          "durationSeconds": 600,
+          "digitWidth": 56,
+          "digitHeight": 110,
+          "colonWidth": 20,
+          "colonHeight": 110,
+          "groupGap": 34,
+          "digitGap": 8,
+          "labelSize": 18,
+          "labelGap": 8
+        }
+      },
+      "imageSlots": {},
+      "notes": "Starting screen uses a static background and image-based countdown timer."
+    },
+    "live": {
+      "id": "live",
+      "name": "Live",
+      "route": "/live",
+      "backgroundImagePath": "/assets/live/live-bg.png",
+      "previewImagePath": "/assets/live/live-bg.png",
+      "enabled": true,
+      "dynamicFields": {
+        "recentMember": {
+          "width": 260,
+          "height": 34,
+          "fontSize": 22,
+          "color": "#111111",
+          "fontWeight": 800,
+          "textAlign": "left",
+          "value": "DarkCrownX",
+          "left": 1615,
+          "top": 556
+        },
+        "latestSubscriber": {
+          "width": 260,
+          "height": 34,
+          "fontSize": 22,
+          "color": "#111111",
+          "fontWeight": 800,
+          "textAlign": "left",
+          "value": "ShadowSlayer77",
+          "left": 1615,
+          "top": 635
+        },
+        "targetGoal": {
+          "width": 260,
+          "height": 34,
+          "fontSize": 22,
+          "color": "#111111",
+          "fontWeight": 800,
+          "textAlign": "left",
+          "value": "128 / 200",
+          "left": 1615,
+          "top": 715
+        }
+      },
+      "imageSlots": {
+        "qr": {
+          "imagePath": "/assets/live/qr-placeholder.png",
+          "left": 1625,
+          "top": 770,
+          "width": 190,
+          "height": 190
+        }
+      },
+      "notes": "Live screen uses dynamic member, subscriber, target goal, and QR overlays."
+    },
+    "brb": {
+      "id": "brb",
+      "name": "BRB",
+      "route": "/brb",
+      "backgroundImagePath": "/assets/brb/brb-bg.png?v=1781008195101",
+      "previewImagePath": "/assets/brb/brb-bg.png?v=1781008195101",
+      "enabled": true,
+      "dynamicFields": {
+        "message": {
+          "width": 520,
+          "height": 70,
+          "fontSize": 44,
+          "color": "#ffffff",
+          "fontWeight": 800,
+          "textAlign": "center",
+          "value": "BE RIGHT BACK",
+          "left": 700,
+          "top": 500
+        },
+        "resumeTimer": {
+          "left": 820,
+          "top": 600,
+          "width": 280,
+          "height": 90,
+          "durationSeconds": 300,
+          "digitWidth": 42,
+          "digitHeight": 72,
+          "colonWidth": 16,
+          "colonHeight": 72,
+          "groupGap": 18,
+          "digitGap": 6,
+          "labelSize": 14,
+          "labelGap": 6
+        }
+      },
+      "imageSlots": {},
+      "notes": "BRB template is ready for a future background and resume timer."
+    },
+    "ending": {
+      "id": "ending",
+      "name": "Ending",
+      "route": "/ending",
+      "backgroundImagePath": "/assets/ending/ending-bg.png?v=1781010469819",
+      "previewImagePath": "/assets/ending/ending-bg.png?v=1781010469819",
+      "enabled": true,
+      "dynamicFields": {
+        "message": {
+          "width": 640,
+          "height": 80,
+          "fontSize": 48,
+          "color": "#ffffff",
+          "fontWeight": 800,
+          "textAlign": "center",
+          "value": "THANKS FOR WATCHING",
+          "left": 640,
+          "top": 520
+        }
+      },
+      "imageSlots": {},
+      "notes": "Ending template is ready for a future message overlay."
+    }
+  }
+}

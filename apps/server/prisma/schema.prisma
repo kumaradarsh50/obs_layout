@@ -1,0 +1,139 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  admin
+  member
+  viewer
+}
+
+enum SubscriptionStatus {
+  mock_active
+  trialing
+  active
+  past_due
+  canceled
+}
+
+enum AssetType {
+  background
+  qr
+}
+
+model User {
+  id         String      @id @default(cuid())
+  email      String      @unique
+  name       String
+  role       UserRole    @default(admin)
+  workspaces Workspace[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+}
+
+model Workspace {
+  id           String        @id @default(cuid())
+  name         String
+  ownerUserId  String
+  owner        User          @relation(fields: [ownerUserId], references: [id])
+  projects     Project[]
+  subscription Subscription?
+  assets       Asset[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Project {
+  id          String     @id @default(cuid())
+  name        String
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  overlays    Overlay[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Overlay {
+  id                 String             @id @default(cuid())
+  name               String
+  projectId          String
+  project            Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  config             Json
+  screens            OverlayScreen[]
+  publishedOverlays  PublishedOverlay[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model OverlayScreen {
+  id         String   @id @default(cuid())
+  overlayId  String
+  overlay    Overlay  @relation(fields: [overlayId], references: [id], onDelete: Cascade)
+  screenId   String
+  name       String
+  route      String
+  config     Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([overlayId, screenId])
+}
+
+model Asset {
+  id          String     @id @default(cuid())
+  workspaceId String
+  workspace   Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  screenId    String?
+  assetType   AssetType
+  publicPath  String
+  fileName    String
+  mimeType    String
+  width       Int?
+  height      Int?
+  sizeBytes   Int
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Plan {
+  id             String         @id @default(cuid())
+  code           String         @unique
+  name           String
+  priceLabel     String
+  maxProjects    Int
+  maxOverlays    Int
+  canPublish     Boolean        @default(false)
+  canUseRealtime Boolean        @default(false)
+  subscriptions  Subscription[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  workspaceId String             @unique
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  planId      String
+  plan        Plan               @relation(fields: [planId], references: [id])
+  status      SubscriptionStatus @default(mock_active)
+  provider    String             @default("mock")
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model PublishedOverlay {
+  id          String   @id @default(cuid())
+  overlayId   String
+  overlay     Overlay  @relation(fields: [overlayId], references: [id], onDelete: Cascade)
+  slug        String   @unique
+  version     Int      @default(1)
+  isActive    Boolean  @default(true)
+  config      Json
+  publishedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

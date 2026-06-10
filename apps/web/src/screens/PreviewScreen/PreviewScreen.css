@@ -1,0 +1,6 @@
+.preview-overlay-screen {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #0b0d12;
+}

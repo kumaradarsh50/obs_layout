@@ -9,3 +9,7 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+apps/overlay-ui/public/assets/backups/
+apps/web/public/assets/backups/
+apps/server/src/data/users/
+apps/server/src/data/published/

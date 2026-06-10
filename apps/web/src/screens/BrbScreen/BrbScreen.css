@@ -1,0 +1,18 @@
+.brb-screen {
+  background: transparent;
+}
+
+.brb-screen__message {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Teko", "Bebas Neue", "Arial Narrow", Arial, sans-serif;
+  letter-spacing: 0;
+  line-height: 1;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 0 22px rgba(255, 47, 147, 0.5);
+  white-space: nowrap;
+}
