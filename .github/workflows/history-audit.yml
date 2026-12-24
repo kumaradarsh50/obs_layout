@@ -1,0 +1,169 @@
+name: Audit Git history
+
+on:
+  workflow_dispatch:
+
+# This public-repository audit never receives a write token or runs project code.
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Prepare isolated tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends zbar-tools libimage-exiftool-perl tesseract-ocr tesseract-ocr-eng
+          docker pull --quiet ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+
+      - name: Fetch public branches, tags and pull request heads
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --bare -q history.git
+          git -C history.git fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" \
+            '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*' '+refs/pull/*/head:refs/review/*'
+          git -C history.git cat-file -e "$GITHUB_SHA^{commit}"
+
+      - name: Check every reachable version and print counts only
+        shell: python
+        env:
+          OMP_THREAD_LIMIT: '1'
+        run: |
+          import collections, json, os, pathlib, re, subprocess, tempfile
+
+          # No paths, matched values, user names, excerpts or reports in the log.
+          counts = collections.Counter()
+          review = collections.Counter()
+          def run(*cmd, data=None, allowed=(0,), status=False):
+              proc = subprocess.run(cmd, input=data, capture_output=True, timeout=180)
+              if proc.returncode not in allowed:
+                  raise RuntimeError('Audit tool failed: ' + cmd[0])
+              return proc.returncode if status else proc.stdout
+
+          def git(*args):
+              return run('git', '-C', 'history.git', *args)
+
+          def inspect(text, kind):
+              # Ignore known local fixtures and GitHub's privacy-preserving address.
+              for mail in re.findall(rb'[\w.+-]+@(?:[\w-]+\.)+[a-zA-Z]{2,}', text):
+                  if not mail.lower().endswith((b'@users.noreply.github.com', b'@noreply.github.com',
+                                                b'@github.com', b'@example.com', b'.test', b'.invalid', b'.local')):
+                      review[kind + ' email candidates'] += 1
+              checks = {
+                  'personal filesystem paths': rb'(?<![a-zA-Z0-9/])(?:/Users[/]|/home[/]|[a-zA-Z]:\\Users\\)[^\\/\s]{2,}[\\/]',
+                  'payment references': rb'(?i)upi[:]/[/]pay|[\w.\-]+@(?:okaxis|oksbi|okicici|okhdfcbank|ybl|paytm|ibl|axl)\b',
+                  'phone candidates': rb'(?<!\w)\+91[ -]?[6-9]\d{4}[ -]?\d{5}(?!\w)',
+                  'authorization headers': rb'(?i)\bbearer\s+[a-z0-9_.~-]{16,}',
+                  'private keys': rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----',
+                  'literal login settings': rb'''(?im)^\s*["']?[\w.-]*(?:PASSWORD|PASSWD|SECRET|API_KEY|ACCESS_TOKEN|PRIVATE_KEY|AUTH_TOKEN|JWT|WEBHOOK_URL)["']?\s*[:=]\s*["']?([a-z0-9_+/.-]{7,})''',
+                  'nonlocal credentials in URLs': rb'(?i)\b[a-z]+(?:\+srv)?://[^/\s:@]+:[^/\s@]+@(?!(?:localhost|127\.0\.0\.1)(?:[:/]|\s|$))',
+              }
+              for label, rx in checks.items():
+                  matches = re.findall(rx, text)
+                  if label == 'literal login settings':
+                      matches = [m for m in matches if not m.lower().startswith(
+                          (b'process.env.', b'import.meta.', b'example', b'placeholder', b'change_me'))]
+                  if matches:
+                      review[kind + ' ' + label] += 1
+
+          def audit_image(data):
+              # Decoded content is only inspected in memory on the ephemeral runner.
+              meta = run('exiftool', '-j', '-GPSLatitude', '-GPSLongitude', '-Artist', '-Author',
+                         '-OwnerName', '-SerialNumber', '-UserComment', '-Comment', '-', data=data)
+              if any(set(item) - {'SourceFile'} for item in json.loads(meta)):
+                  review['image metadata candidates'] += 1
+              code = run('zbarimg', '--nodbus', '--raw', '-q', '-', data=data, allowed=(0, 4))
+              if code.strip():
+                  review['machine-readable codes'] += 1
+              words = run('tesseract', 'stdin', 'stdout', '-l', 'eng', data=data)
+              if re.search(rb'(?i)upi[:]/[/]pay', code):
+                  counts['QR codes containing a payment link'] += 1
+              return meta + b'\n' + code + b'\n' + words
+
+          def audit(dest):
+              commits = git('rev-list', '--all').splitlines()
+              if not commits:
+                  raise RuntimeError('Missing history')
+              counts['commits'] = len(commits)
+              counts['branches'] = len(git('for-each-ref', 'refs/heads').splitlines())
+              counts['pull request heads'] = len(git('for-each-ref', 'refs/review').splitlines())
+              counts['files at selected revision'] = git('ls-tree', '-rz', os.environ['GITHUB_SHA']).count(b'\0')
+              counts['tags'] = len(git('for-each-ref', 'refs/tags').splitlines())
+              objects = {}
+              paths = set()
+              for commit in commits:
+                  raw = git('cat-file', 'commit', commit)
+                  header, _, message = raw.partition(b'\n\n')
+                  inspect(header, 'commit metadata')
+                  inspect(message, 'commit message')
+                  (dest / (commit.decode() + '.txt')).write_bytes(message)
+                  for line in git('ls-tree', '-rz', commit).split(b'\0'):
+                      if not line:
+                          continue
+                      spec, path = line.split(b'\t', 1)
+                      _, typ, oid = spec.split()
+                      paths.add(path)
+                      if typ == b'blob':
+                          objects[oid] = path
+                      else:
+                          review['external gitlinks'] += 1
+              counts['distinct paths'] = len(paths)
+              counts['unique file versions'] = len(objects)
+              for path in paths:
+                  inspect(path, 'filename')
+                  if re.search(rb'(?i)(?:^|/)(?:\.env(?:\..+)?|\.npmrc|\.netrc|id_rsa|id_ed25519|[^/]+\.(?:pem|key|p12|pfx|kdbx|jks))$', path) and not path.endswith((b'.example', b'.sample', b'.template')):
+                      review['sensitive file names'] += 1
+              for oid, path in objects.items():
+                  data = git('cat-file', 'blob', oid)
+                  kind = 'example' if path.endswith((b'.env.example', b'docker-compose.yml')) else 'file'
+                  if data.startswith(b'version https://git-lfs.github.com/spec/'):
+                      review['external LFS pointers'] += 1
+                  if data.startswith((b'\x89PNG', b'\xff\xd8\xff', b'GIF8')) or data[8:12] == b'WEBP':
+                      counts['images checked'] += 1
+                      text = audit_image(data)
+                      kind = 'image'
+                  elif b'\0' in data:
+                      counts['other binary files'] += 1
+                      text = b'\n'.join(re.findall(rb'[ -~]{6,}', data))
+                  else:
+                      counts['text files'] += 1
+                      text = data
+                  inspect(text, kind)
+                  (dest / (oid.decode() + '.txt')).write_bytes(text)
+
+          def main():
+              with tempfile.TemporaryDirectory() as tmp:
+                  dest = pathlib.Path(tmp)
+                  audit(dest)
+                  result = run('docker', 'run', '--rm', '--network=none', '--read-only',
+                               '--cap-drop=ALL', '--security-opt=no-new-privileges',
+                               '--user', str(os.getuid()) + ':' + str(os.getgid()),
+                               '-v', str(dest) + ':/data:ro',
+                               'ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb',
+                               'dir', '/data', '--redact=100', '--ignore-gitleaks-allow',
+                               '--max-decode-depth=2', '--no-banner', '--log-level=error',
+                               '--exit-code=17', allowed=(0, 17), status=True)
+                  if result == 17:
+                      review['Gitleaks flagged this history'] = 1
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                  for title, group in [('Coverage', counts), ('Review', review)]:
+                      print('### ' + title, file=summary)
+                      for label, total in sorted(group.items()):
+                          print(f'- {label} — {total}', file=summary)
+                      if not group:
+                          print('No matches in the checks run.', file=summary)
+                  print('Automated checks can miss sensitive information. Review any matches privately.', file=summary)
+              if review:
+                  print('::warning::Possible matches need private review. No file contents are logged.')
+
+          try:
+              main()
+          except Exception as error:
+              tool = str(error) if isinstance(error, RuntimeError) else type(error).__name__
+              print('::error::Audit incomplete. No source data was logged. ' + tool)
+              raise SystemExit(1) from None
