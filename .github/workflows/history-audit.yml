@@ -49,10 +49,10 @@ jobs:
               return run('git', '-C', 'history.git', *args)
 
           def inspect(text, kind):
-              # Ignore known local fixtures and GitHub's privacy-preserving address.
+              # Keep address matching local and exclude reserved test domains and GitHub metadata.
               for mail in re.findall(rb'[\w.+-]+@(?:[\w-]+\.)+[a-zA-Z]{2,}', text):
                   if not mail.lower().endswith((b'@users.noreply.github.com', b'@noreply.github.com',
-                                                b'@github.com', b'@example.com', b'.test', b'.invalid', b'.local')):
+                                                b'@github.com', b'@example.com', b'.test', b'.invalid', b'@missevil.local')):
                       review[kind + ' email candidates'] += 1
               checks = {
                   'personal filesystem paths': rb'(?<![a-zA-Z0-9/])(?:/Users[/]|/home[/]|[a-zA-Z]:\\Users\\)[^\\/\s]{2,}[\\/]',
@@ -60,14 +60,15 @@ jobs:
                   'phone candidates': rb'(?<!\w)\+91[ -]?[6-9]\d{4}[ -]?\d{5}(?!\w)',
                   'authorization headers': rb'(?i)\bbearer\s+[a-z0-9_.~-]{16,}',
                   'private keys': rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----',
-                  'literal login settings': rb'''(?im)^\s*["']?[\w.-]*(?:PASSWORD|PASSWD|SECRET|API_KEY|ACCESS_TOKEN|PRIVATE_KEY|AUTH_TOKEN|JWT|WEBHOOK_URL)["']?\s*[:=]\s*["']?([a-z0-9_+/.-]{7,})''',
+                  'literal login settings': rb'''(?im)^[ \t]*(?:(?:export|const|let|var)[ \t]+)*["']?[\w.-]*(?:PASSWORD|PASSWD|SECRET|API_KEY|TOKEN|PRIVATE_KEY|JWT|WEBHOOK_URL)["']?[ \t]*[:=][ \t]*["']?([a-z0-9_+/.-]{6,})''',
                   'nonlocal credentials in URLs': rb'(?i)\b[a-z]+(?:\+srv)?://[^/\s:@]+:[^/\s@]+@(?!(?:localhost|127\.0\.0\.1)(?:[:/]|\s|$))',
               }
               for label, rx in checks.items():
                   matches = re.findall(rx, text)
                   if label == 'literal login settings':
                       matches = [m for m in matches if not m.lower().startswith(
-                          (b'process.env.', b'import.meta.', b'example', b'placeholder', b'change_me'))]
+                          (b'process.env.', b'import.meta.', b'example', b'placeholder', b'change_me'))
+                          and m.lower() not in (b'string', b'boolean', b'undefined')]
                   if matches:
                       review[kind + ' ' + label] += 1
 
@@ -81,8 +82,6 @@ jobs:
               if code.strip():
                   review['machine-readable codes'] += 1
               words = run('tesseract', 'stdin', 'stdout', '-l', 'eng', data=data)
-              if re.search(rb'(?i)upi[:]/[/]pay', code):
-                  counts['QR codes containing a payment link'] += 1
               return meta + b'\n' + code + b'\n' + words
 
           def audit(dest):
@@ -95,6 +94,8 @@ jobs:
               counts['files at selected revision'] = git('ls-tree', '-rz', os.environ['GITHUB_SHA']).count(b'\0')
               counts['tags'] = len(git('for-each-ref', 'refs/tags').splitlines())
               objects = {}
+              local_passwords = set()
+              local_connections = set()
               paths = set()
               for commit in commits:
                   raw = git('cat-file', 'commit', commit)
@@ -133,8 +134,18 @@ jobs:
                   else:
                       counts['text files'] += 1
                       text = data
+                  # Keep development examples visible in coverage. Only classify a
+                  # password as a fixture if a loopback template actually uses it.
+                  if path.endswith(b'.env.example'):
+                      local_connections.update(re.findall(
+                          rb'(?m)^DATABASE_URL=[^\r\n]*?://[^/\s:@]+:([^/\s@]+)@(?:localhost|127[.]0[.]0[.]1):', text))
+                  if path == b'docker-compose.yml':
+                      local_passwords.update(re.findall(
+                          rb'(?m)^[ \t]*POSTGRES_PASSWORD:[ \t]*([A-Za-z0-9_./+-]{6,})[ \t]*$', text))
                   inspect(text, kind)
                   (dest / (oid.decode() + '.txt')).write_bytes(text)
+              if local_passwords & local_connections:
+                  counts['local database defaults shared by setup templates'] = len(local_passwords & local_connections)
 
           def main():
               with tempfile.TemporaryDirectory() as tmp:
